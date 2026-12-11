@@ -12,8 +12,15 @@ Variant echoE : Type -> Type :=
 | Input : echoE string
 | Print (message : string) : echoE unit.
 
-Definition echo : itree echoE unit.
-Admitted.
+Definition step (x : nat) : itree echoE (nat + unit) :=
+  s <- trigger Input;;
+  match (String.eqb s "quit") with
+  | true => Ret (inr tt)
+  | false => trigger (Print s);; Ret (inl 0)
+  end.
+
+Definition echo : itree echoE unit :=
+  iter step 0.
 
 (** Everything below is supplied test infrastructure, not an exercise.
     [run] observes a finite execution: [inputs] supplies replies to [Input],
@@ -106,7 +113,6 @@ Definition echo_tests : list (string * bool) :=
 
 (* After replacing the admitted definition, run [Compute echo_tests.]
    to see the named test results. Uncomment the assertion below to have
-   the compiler check that all tests pass.
+   the compiler check that all tests pass. *)
 Example echo_tests_pass : List.map snd echo_tests = List.repeat true 7.
 Proof. vm_compute. reflexivity. Qed.
-*)

@@ -9,14 +9,28 @@ Module StackA. Section StackA.
 
   Definition scopes : list string := [].
 
-  Definition new (_ : ()) : itree crisE StackHdr.loc.
-  Admitted.
+  Definition new (_ : ()) : itree crisE StackHdr.loc :=
+    head <- trigger (Choose StackHdr.loc);;
+    trigger (Guarantee (Stack R head []));;;
+    Ret head.
 
-  Definition push (arg : StackHdr.loc * Z) : itree crisE ().
-  Admitted.
+  Definition push (arg : StackHdr.loc * Z) : itree crisE () :=
+    st <- trigger (Take (list Z));;
+    trigger (Assume (Stack R arg.1 st));;;
+    trigger (Guarantee (Stack R arg.1 (arg.2 :: st)));;;
+    Ret tt.
 
-  Definition pop (head : StackHdr.loc) : itree crisE (option Z).
-  Admitted.
+  Definition pop (head : StackHdr.loc) : itree crisE (option Z) :=
+    st <- trigger (Take (list Z));;
+    trigger (Assume (Stack R head st));;;
+    match st with
+    | [] => 
+      trigger (Guarantee (Stack R head []));;;
+      Ret None
+    | h :: t => 
+      trigger (Guarantee (Stack R head t));;;
+      Ret (Some h)
+    end.
 
   Definition fnsems : fnsemmap :=
     {[fid StackHdr.new # (msk_scp scopes msk_true, (None, cfunU StackHdr.new new));

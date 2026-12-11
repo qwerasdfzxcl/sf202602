@@ -10,18 +10,33 @@ Module ClientIA. Section ClientIA.
   Local Notation MA := ClientA.t.
   Local Notation MI := (ClientI.t ★ StackA.t R).
 
-  Definition Ist (_ : stateGS Σ) : iProp Σ.
-  Admitted.
+  Definition Ist (_ : stateGS Σ) : iProp Σ :=
+    (True)%I.
 
   Lemma simF_main :
     ⊢ ISim.sim_fun open MA MI Ist (fid ClientHdr.main).
-  Admitted.
+  Proof.
+    cStartFunSim. simpl. unfold ClientA.main, ClientI.main.
+    cStepsS. cStepsT. destruct Any.downcast; cStepsS; des_ifs.
+    cStepsT.
+
+    iInduction n as [|n IHn]. cStep. iSplit. eauto. iApply "IST".
+    simpl. cStepsT. cInlineT. cStepsT. cStep. cStepsT. cInlineT. cStepsT.
+    cForceT []. cForcesT. iSplitL "GRT". iFrame. 
+    cStepsT. cInlineT. cStepsT. 
+    cForceT [ret]. cForcesT. iSplitL "GRT". iFrame. 
+    cStepsT. cStep. iApply "IHn". iApply "IST".
+  Qed.
 
   Lemma sim : ClientA.init_cond ⊢ ISim.t open MA MI Ist.
-  Admitted.
+  Proof.
+    cStartModSim.
+    - done.
+    - iApply simF_main.
+  Qed.
 
   Theorem ctxr : ClientA.init_cond ⊢ ctx_refines MI MA.
-  Admitted.
+  Proof. iIntros "INIT". iApply main_adequacy. by iApply sim. Qed.
 End ClientIA.
 
 Section Concrete.
@@ -30,6 +45,8 @@ Section Concrete.
   Corollary ctxr_linked :
     ClientA.init_cond ⊢
       ctx_refines (ClientI.t ★ StackA.t linked_resources) ClientA.t.
-  Admitted.
+  Proof.
+    iApply ctxr.
+  Qed.
 End Concrete.
 End ClientIA.

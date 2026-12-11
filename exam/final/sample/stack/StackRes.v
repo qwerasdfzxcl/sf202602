@@ -39,25 +39,39 @@ Section StackRes.
 
   (* Exercise: define the list resource by structural recursion on [st]. *)
   (* Replace this placeholder with a Fixpoint over [st]. *)
-  Definition linked_nodes (p : val) (st : list Z) : iProp Σ.
-  Admitted.
+  Fixpoint linked_nodes (p : val) (st : list Z) : iProp Σ :=
+    match st with
+    | [] => ⌜p = Vnullptr⌝
+    | h :: t =>
+      (∃ l next, ⌜p = Vptr l⌝ ∗
+          l |-> [Vint h; next] ∗ linked_nodes next t)
+    end.
 
   Lemma linked_nodes_nil : True ⊢ linked_nodes Vnullptr [].
-  Admitted.
+  Proof.
+    eauto.
+  Qed.
 
   Lemma linked_nodes_nil_inv p : linked_nodes p [] ⊢ ⌜p = Vnullptr⌝.
-  Admitted.
+  Proof.
+    eauto.
+  Qed.
 
   Lemma linked_nodes_cons_inv p v st :
     linked_nodes p (v :: st) ⊢
       ∃ l next, ⌜p = Vptr l⌝ ∗
         l |-> [Vint v; next] ∗ linked_nodes next st.
-  Admitted.
+  Proof.
+    eauto.
+  Qed.
 
   Lemma linked_nodes_cons l next v st :
     l |-> [Vint v; next] ∗ linked_nodes next st ⊢
       linked_nodes (Vptr l) (v :: st).
-  Admitted.
+  Proof.
+    iIntros "[H1 H2]". simpl. iExists l. iExists next.
+    iFrame. eauto.
+  Qed.
 
   (* Provided: package the predicate and its proved laws into the record. *)
   Definition linked_resources : stack_resources := {|

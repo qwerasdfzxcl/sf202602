@@ -1,5 +1,6 @@
 From CRIS.common Require Import CRIS.
 From CRIS.exam_lib Require Import ExamRes.
+From stdpp Require Import sorting.
 
 Set Implicit Arguments.
 Local Open Scope nat_scope.
@@ -24,26 +25,66 @@ Section Implementation.
 
   (* Exercise: define the predicates using the supplied resource environment.
      Keep the context and theorem signatures unchanged; add no hypotheses. *)
-  Definition time_own (γ : gname) (t : nat) : iProp Σ.
-  Admitted.
+  Definition time_own (γ : gname) (t : nat) : iProp Σ :=
+    ∃ history : list nat,
+      (γ ↪◯ML history) ∗ (⌜last history = Some t⌝).
 
-  Definition time_auth_own (γ : gname) (t : nat) : iProp Σ.
-  Admitted.
+  Definition time_auth_own (γ : gname) (t : nat) : iProp Σ :=
+    ∃ history : list nat,
+      (γ ↪●ML history) ∗ (⌜(Sorted Nat.le history) ∧ (last history = Some t)⌝).
 
   Global Instance time_own_persistent γ t : Persistent (time_own γ t).
-  Admitted.
+    Proof. apply _. 
+  Qed.
 
   Lemma time_own_valid γ old cur :
     time_auth_own γ cur -∗ time_own γ old -∗ ⌜old <= cur⌝.
-  Admitted.
+  Proof.
+    iIntros "CUR OLD".
+    iDestruct "CUR" as (cur_list) "[AUTH [%Hsorted %Hcur]]".
+    iDestruct "OLD" as (old_list) "[TIME %Hold]".
+    iPoseProof (mono_list_auth_lb_own_valid with "AUTH TIME") as "[%Hd %Hprefix]".
+
+    assert (old <= cur). {
+      apply last_Some_elem_of in Hold.
+      pose proof (elem_of_prefix old_list cur_list old Hold Hprefix) as Hin.
+      apply last_Some in Hcur as [l]. rewrite H in Hsorted.
+      apply Sorted_StronglySorted in Hsorted.
+      apply StronglySorted_app in Hsorted.
+      rewrite H in Hin.
+      apply elem_of_app in Hin.
+      destruct Hin.
+      destruct Hsorted. apply H1. eauto. 
+      apply elem_of_list_singleton. eauto.
+      apply elem_of_list_singleton in H0. rewrite H0. eauto.
+      apply _.
+    }
+    iPureIntro. eauto.
+  Qed.
 
   Lemma time_own_snapshot γ t :
     time_auth_own γ t ⊢ time_auth_own γ t ∗ time_own γ t.
-  Admitted.
+  Proof.
+    iIntros "H". iSplit. iApply "H".
+    iDestruct "H" as (cur_list) "[AUTH [%H1 %H2]]".
+    iExists cur_list. iSplit. iApply (mono_list_lb_own_get with "AUTH").
+    iPureIntro. eauto.
+  Qed.
 
   Lemma time_auth_own_tick γ t :
     time_auth_own γ t ==∗ time_auth_own γ (S t).
-  Admitted.
+  Proof.
+    iIntros "H".
+    iDestruct "H" as (cur_list) "[AUTH [%H1 %H2]]".
+    iMod (mono_list_auth_own_update_app [S t] with "AUTH") as "[H _]".
+    iModIntro. iExists (cur_list ++ [S t]). iSplit. iApply "H".
+    iPureIntro. split.
+    - apply Sorted_snoc. eauto.
+      pose proof (Nat.le_succ_diag_r t) as H3.
+      apply last_Some in H2 as [l' H2].
+      rewrite H2. apply TlRel_cons. apply H3.
+    - rewrite last_app. eauto.
+  Qed.
 
   (* Provided: package the predicates and their proved laws. *)
   Definition clock_instance (γ : gname) : clock_resources := {|
@@ -57,5 +98,11 @@ Section Implementation.
 
   Lemma clock_resources_alloc :
     ⊢ o=> ∃ R : clock_resources, TimeAuth R 0 ∗ Time R 0.
-  Admitted.
+  Proof.
+    iMod (mono_list_own_alloc [0]) as (γ) "[AUTH TIME]".
+    iExists (clock_instance γ).
+    iModIntro. iSplit. 
+    - iFrame. iPureIntro. eauto.
+    - iFrame. iPureIntro. eauto.
+  Qed.
 End Implementation.
