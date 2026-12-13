@@ -20,29 +20,49 @@ Variant consoleE : Type -> Type :=
     [ReadNote]로 한 줄을 읽은 다음 "done"이면 [count]를 반환하며 반복을
     끝내고, 빈 줄이면 [count]를 유지하며 계속합니다. 그 밖의 줄은
     [SaveNote]로 [S count]번에 저장하고, 저장한 줄 수를 늘린 뒤 계속합니다. *)
-Definition collect_step (count : nat) : itree noteE (nat + nat).
-Admitted.
+Definition collect_step (count : nat) : itree noteE (nat + nat) :=
+  input <- trigger (ReadNote);;
+  match (String.eqb input "done") with
+  | true => Ret (inr count)
+  | false => 
+    match (String.eqb input "") with
+    | true => Ret (inl count)
+    | false =>
+      trigger (SaveNote (S count) input);;
+      Ret (inl (S count))
+    end
+  end.
 
 (** 2. [ITree.iter]로 [collect]를 구현하세요. 초기 저장 개수는 0입니다. *)
-Definition collect : itree noteE nat.
-Admitted.
+Definition collect : itree noteE nat := 
+  iter collect_step 0.
 
 (** 3. [to_console]은 [ReadNote]를 [ReadLine]으로, [SaveNote]를 같은 번호와
     내용의 [PrintEntry]로 바꿉니다. [translate]로 이를 [collect]에 적용하세요. *)
-Definition to_console (X : Type) (event : noteE X) : consoleE X.
-Admitted.
+Definition to_console (X : Type) (event : noteE X) : consoleE X :=
+  match event with
+  | ReadNote => ReadLine
+  | SaveNote x s => PrintEntry x s
+  end.
 
-Definition console_collect : itree consoleE nat.
-Admitted.
+Definition console_collect : itree consoleE nat :=
+  translate to_console collect.
+
 
 (** 4. [add_confirmation]은 [PrintEntry]를 실행한 직후 [PrintSaved]도
     한 번 실행합니다. 나머지 이벤트는 그대로 한 번 실행하세요.
     [interp]로 이 핸들러를 [console_collect]에 적용하세요. *)
-Definition add_confirmation (X : Type) (event : consoleE X) : itree consoleE X.
-Admitted.
+Definition add_confirmation (X : Type) (event : consoleE X) : itree consoleE X :=
+  match event with
+  | ReadLine => trigger (ReadLine)
+  | PrintSaved => trigger (PrintSaved)
+  | PrintEntry x s => 
+    trigger (PrintEntry x s);;
+    trigger (PrintSaved)
+  end.
 
-Definition program : itree consoleE nat.
-Admitted.
+Definition program : itree consoleE nat := 
+  interp add_confirmation console_collect.
 
 (** 5. 저장된 메모 목록을 다시 출력하는 [replay]를 [lines]에 대한
     [Fixpoint]로 작성하세요. [start]는 첫 줄에 붙일 번호입니다.
@@ -50,8 +70,15 @@ Admitted.
     [PrintSaved]를 이 순서로 실행합니다. 마지막에는 출력한 줄 수를 반환합니다.
     예: [replay 5 ["a"; "b"]]는 5번 "a", 6번 "b"를 출력한 뒤 2를 반환합니다. *)
 
-Definition replay (start : nat) (lines : list string) : itree consoleE nat.
-Admitted.
+Fixpoint replay (start : nat) (lines : list string) : itree consoleE nat :=
+  match lines with
+  | [] => Ret 0
+  | h :: t =>
+    trigger (PrintEntry start h);;
+    trigger (PrintSaved);;
+    ret <- (replay (S start) t);;
+    Ret (S ret)
+  end.
 
 (** 아래부터는 제공된 테스트 코드입니다. 각 테스트는 입력을 주는 위치와
     출력 순서를 검사한 뒤, 마지막에 반환되는 저장 개수까지 확인합니다. *)
@@ -121,3 +148,4 @@ Definition practice_tests : list (string * bool) :=
         2 (replay 9 ["done"; ""]))].
 
 (* 빈칸을 채운 뒤 [Compute practice_tests.]의 결과가 모두 [true]인지 확인하세요. *)
+Compute practice_tests.
