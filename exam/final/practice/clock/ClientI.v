@@ -10,7 +10,7 @@ Module ClientI. Section ClientI.
     old <- ccallU ClockHdr.now tt;;
     ccallU ClockHdr.tick tt;;;
     new <- ccallU ClockHdr.now tt;;
-    if Nat.leb old new then Ret tt else triggerUB.
+    if Nat.leb (S old) new then Ret tt else triggerUB.
 
   Definition fnsems : fnsemmap :=
     {[fid ClientHdr.main # (msk_real (msk_scp scopes msk_true),

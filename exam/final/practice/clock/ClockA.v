@@ -9,11 +9,19 @@ Module ClockA. Section ClockA.
 
   Definition scopes := [ClockHdr.mn].
 
-  Definition tick (_ : ()) : itree crisE ().
-  Admitted.
+  Definition tick (_ : ()) : itree crisE () :=
+    t <- trigger (Take nat);;
+    trigger (Assume (Time R t));;;
+    t' <- trigger (Choose nat);;
+    trigger (Guarantee (Time R t' ∗ ⌜(S t) <= t'⌝));;;
+    Ret tt.
 
-  Definition now (_ : ()) : itree crisE nat.
-  Admitted.
+  Definition now (_ : ()) : itree crisE nat :=
+    t <- trigger (Take nat);;
+    trigger (Assume (Time R t));;;
+    t' <- trigger (Choose nat);;
+    trigger (Guarantee (Time R t' ∗ ⌜t <= t'⌝));;;
+    Ret t'.
 
   Definition fnsems : fnsemmap :=
     {[fid ClockHdr.tick # (msk_scp scopes msk_true,
