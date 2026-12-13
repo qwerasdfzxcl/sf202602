@@ -10,16 +10,34 @@ Module ClientIA. Section ClientIA.
   Local Notation MA := ClientA.t.
   Local Notation MI := (ClientI.t ★ RegisterA.t R).
 
-  Definition Ist (_ : stateGS Σ) : iProp Σ.
-  Admitted.
+  Definition Ist (_ : stateGS Σ) : iProp Σ :=
+   (True)%I.
 
   Lemma simF_main :
     ⊢ ISim.sim_fun open MA MI Ist (fid ClientHdr.main).
-  Admitted.
+  Proof.
+    cStartFunSim. simpl. unfold ClientA.main, ClientI.main.
+    cStepsS. cStepsT. destruct Any.downcast; cStepsS; des_ifs.
+    cStepsT.
+
+    cInlineT. cStepsT.
+    cInlineT. cStepsT.
+    cInlineT. cStepsT. cForceT 7. cForcesT. iFrame. cStepsT.
+    cInlineT. cStepsT. cForceT 11. cForcesT. iFrame. cStepsT.
+    cStep.
+
+    iSplit. eauto. eauto.
+  Qed.
 
   Lemma sim : ClientA.init_cond ⊢ ISim.t open MA MI Ist.
-  Admitted.
+  Proof.
+    cStartModSim.
+    - done.
+    - iApply simF_main.
+  Qed.
 
   Theorem ctxr : ClientA.init_cond ⊢ ctx_refines MI MA.
-  Admitted.
+  Proof.
+    iIntros "H". iApply main_adequacy. iApply sim. iApply "H".
+  Qed.
 End ClientIA. End ClientIA.
