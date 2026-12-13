@@ -88,3 +88,11 @@ existing framework/library assumptions: `classic`, `proof_irrelevance`,
 `functional_extensionality_dep`, `Eqdep.Eq_rect_eq.eq_rect_eq`,
 `constructive_definite_description`, and itree extensionality `bisim_is_eq`.
 There are no sample-local axioms or admitted solution lemmas.
+
+## 추가 연습문제
+
+각 폴더에는 구현, 클라이언트 명세, 함수 헤더와 `Admitted`가 있는 Rocq 템플릿이 있다. `Res.v`의 리소스, `A.v`의 명세, `IA.v`의 시뮬레이션과 refinement를 채운다. 각 문제의 `_CoqProject`를 사용한다.
+
+- [누적 계량기](meter/README.md)에서 스냅샷을 연결해 임의의 증가량 `delta`에 대해 `old + delta <= new`를 증명한다.
+- [키별 레지스터](registers/README.md)에서 `ghost_map`으로 빈 맵을 할당하고, 삽입·조회·갱신과 키별 소유권을 연습한다.
+- [두 칸 FIFO](fifo/README.md)에서 메모리 세 칸의 소유권을 추적하고, 같은 큐를 재사용하는 클라이언트를 귀납으로 증명한다.
