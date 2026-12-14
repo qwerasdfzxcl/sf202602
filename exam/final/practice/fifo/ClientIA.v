@@ -10,19 +10,36 @@ Module ClientIA. Section ClientIA.
   Local Notation MA := ClientA.t.
   Local Notation MI := (ClientI.t ★ FifoA.t R).
 
-  Definition Ist (_ : stateGS Σ) : iProp Σ.
-  Admitted.
+  Definition Ist (_ : stateGS Σ) : iProp Σ :=
+    (True)%I.
 
   (* After inlining [new], carry ownership of the empty queue into each round. *)
   Lemma simF_main :
     ⊢ ISim.sim_fun open MA MI Ist (fid ClientHdr.main).
-  Admitted.
+  Proof.
+    cStartFunSim. simpl. unfold ClientA.main, ClientI.main.
+    cStepsS. cStepsT. destruct Any.downcast; cStepsS; des_ifs.
+    cStepsT.
+
+    cInlineT. cStepsT. unfold ClientI.rounds.
+    iStopProof. induction n as [|n IHn]. iIntros "[IST Q]". cStep. done.
+    iIntros "[IST Q]". cStep. cStep. cStepsT. 
+    cInlineT. cStepsT. cForceT []. cForcesT. iFrame. cStepsT.
+    cInlineT. cStepsT. cForceT [ret]. cForcesT. iFrame. cStepsT.
+    cInlineT. cStepsT. cForceT [ret; ret0]. cForcesT. iFrame. cStepsT.
+    cInlineT. cStepsT. cForceT [ret0]. cForcesT. iFrame. cStepsT.
+    cStep. cStep. iStopProof. apply IHn.
+  Qed.
 
   Lemma sim : ClientA.init_cond ⊢ ISim.t open MA MI Ist.
-  Admitted.
+  Proof.
+    cStartModSim. done. iApply simF_main.
+  Qed.
 
   Theorem ctxr : ClientA.init_cond ⊢ ctx_refines MI MA.
-  Admitted.
+  Proof.
+    iIntros "H". iApply main_adequacy. iApply sim. iApply "H".
+  Qed.
 End ClientIA.
 
 Section Concrete.

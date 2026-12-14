@@ -27,18 +27,23 @@ Section FifoRes.
   }.
 
   (* Own all three cells, including unused slots. *)
-  Definition queue_own (l : FifoHdr.loc) (xs : list Z) : iProp Σ.
-  Admitted.
+  Definition queue_own (l : FifoHdr.loc) (xs : list Z) : iProp Σ :=
+    ∃ front back, l |-> [Vint (Z.of_nat (List.length xs)); Vint front; Vint back] ∗
+      ⌜fifo_contents xs front back⌝.
 
   Lemma queue_own_open l xs : queue_own l xs ⊢
     ∃ front back, l |-> [Vint (Z.of_nat (List.length xs)); Vint front; Vint back] ∗
       ⌜fifo_contents xs front back⌝.
-  Admitted.
+  Proof.
+    iIntros "H". iApply "H".
+  Qed.
 
   Lemma queue_own_close l xs front back :
     l |-> [Vint (Z.of_nat (List.length xs)); Vint front; Vint back] ∗
       ⌜fifo_contents xs front back⌝ ⊢ queue_own l xs.
-  Admitted.
+  Proof.
+    iIntros "H". iExists front, back. iApply "H".
+  Qed.
 
   Definition fifo_instance : fifo_resources := {|
     Queue := queue_own;
