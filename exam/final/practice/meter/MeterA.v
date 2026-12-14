@@ -11,12 +11,20 @@ Module MeterA. Section MeterA.
   Definition scopes := [MeterHdr.mn].
 
   (* From Reading old, supply a reading mid with old + delta <= mid. *)
-  Definition add (delta : nat) : itree crisE ().
-  Admitted.
+  Definition add (delta : nat) : itree crisE () :=
+    old <- trigger (Take nat);;
+    trigger (Assume (Reading R old));;;
+    mid <- trigger (Choose nat);;
+    trigger (Guarantee (Reading R mid ∗ ⌜old + delta <= mid⌝));;;
+    Ret tt.
 
   (* From Reading old, return cur with Reading cur and old <= cur. *)
-  Definition read (_ : ()) : itree crisE nat.
-  Admitted.
+  Definition read (_ : ()) : itree crisE nat :=
+    old <- trigger (Take nat);;
+    trigger (Assume (Reading R old));;;
+    cur <- trigger (Choose nat);;
+    trigger (Guarantee (Reading R cur ∗ ⌜old <= cur⌝));;;
+    Ret cur.
 
   Definition fnsems : fnsemmap :=
     {[fid MeterHdr.add # (msk_scp scopes msk_true, (None, cfunU MeterHdr.add add));
